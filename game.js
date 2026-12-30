@@ -57,6 +57,7 @@ export function openGame(store, gift = 0) {
     styled() { const o = this.outfit(), all = ['lamp', 'desk', 'wall', 'paint'].every(k => o[k] !== GOODS[k][0][0]); const before = rankAt(s.total), medals = award(all ? ['design'] : []); save(); return {medals, rank: rankAt(s.total) === before ? null : rankAt(s.total)}; },
     get points() { return s.points; },
     get rank() { return rankAt(s.total); },
+    get progress() { const i = RANKS.findIndex(x => x[0] > s.total); return i < 0 ? 1 : (s.total - RANKS[i - 1][0]) / (RANKS[i][0] - RANKS[i - 1][0]); }, // путь до следующего звания, 0..1
     get next() { const r = RANKS.find(x => x[0] > s.total); return r ? {left: r[0] - s.total, name: r[1]} : null; },
     owns,
     outfit: () => Object.fromEntries(SLOTS.map(([slot]) => [slot, owns(slot, s.on?.[slot]) ? s.on[slot] : GOODS[slot][0][0]])),
