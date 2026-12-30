@@ -195,7 +195,7 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false); camera.aspect = a;
     camera.fov = 34; const half = Math.tan(THREE.MathUtils.degToRad(17)); dist = Math.max((W * 0.5 + 0.28) / (half * a) + 1.7, 12.5); camera.updateProjectionMatrix(); wake();
   }
-  new ResizeObserver(resize).observe(canvas);
+  const sizes = new ResizeObserver(resize); sizes.observe(canvas);
 
   /* ---------- нажатия ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let drag = false, busy = false, idle = 0;
@@ -222,10 +222,10 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
   const finish = () => { alarm = null; units.forEach((u) => (u.want = 0)); busy = false; };
 
   /* ---------- кадр ---------- */
-  let last = 0, awake = false, shadows = 20, aNeedle = -1.35, vNeedle = 0, wantNeedle = -1.35;
+  let last = 0, awake = false, gone = false, shadows = 20, aNeedle = -1.35, vNeedle = 0, wantNeedle = -1.35;
   const v = new THREE.Vector3();
   function frame(now) {
-    if (document.hidden) { awake = false; return; }
+    if (document.hidden || gone) { awake = false; return; }
     requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 0.05); last = now;
     if (alarm && now > alarm.end) finish();
     if (!alarm && !busy && idle && now - idle > 9000) { units.forEach((u) => (u.want = 0)); idle = 0; }
@@ -254,11 +254,18 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
     if (moving) shadows = 3; if (shadows > 0) { renderer.shadowMap.needsUpdate = true; shadows--; }
     renderer.render(scene, camera);
   }
-  function wake() { if (awake) return; awake = true; last = performance.now(); requestAnimationFrame(frame); }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+  function wake() { if (awake || gone) return; awake = true; last = performance.now(); requestAnimationFrame(frame); }
+  const back = () => { if (!document.hidden) wake(); };
+  document.addEventListener('visibilitychange', back);
+  // пульт сменили: отпускаем видеопамять, айфон держит мало сцен сразу
+  function destroy() {
+    gone = true; sizes.disconnect(); document.removeEventListener('visibilitychange', back);
+    scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
+    scene.environment?.dispose(); pm.dispose(); renderer.dispose(); renderer.forceContextLoss();
+  }
   resize(); wake();
 
   // точка предмета на экране, нужна проверкам
   const spot = (o, y = 0) => { const p = o.getWorldPosition(new THREE.Vector3()); p.y += y; p.project(camera); return [((p.x + 1) / 2) * canvas.clientWidth, ((1 - p.y) / 2) * canvas.clientHeight]; };
-  return { start, stop, points: () => ({ units: units.map((u) => spot(u.cap, 0.2)), lever: [-1.17, 0, 1.17].map((x) => { const o = new THREE.Object3D(); o.position.set(x, 0.1, 1.2); top.add(o); o.updateWorldMatrix(true, false); const s = spot(o); top.remove(o); return s; }) }), info: () => ({ open: units.map((u) => +u.open.toFixed(2)), level: NAMES[level], alarm: !!alarm, busy }) };
+  return { start, stop, destroy, busy: () => busy, points: () => ({ units: units.map((u) => spot(u.cap, 0.2)), lever: [-1.17, 0, 1.17].map((x) => { const o = new THREE.Object3D(); o.position.set(x, 0.1, 1.2); top.add(o); o.updateWorldMatrix(true, false); const s = spot(o); top.remove(o); return s; }) }), info: () => ({ open: units.map((u) => +u.open.toFixed(2)), level: NAMES[level], alarm: !!alarm, busy }) };
 }
