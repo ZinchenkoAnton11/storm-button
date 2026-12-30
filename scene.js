@@ -57,7 +57,7 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
   };
 
   /* ---------- кабинет ---------- */
-  add(scene, metric(box(34, 0.7, 15, 0.12), 34, 15), marble, 0, -0.35, -1.5);
+  add(scene, metric(box(34, 0.7, 11, 0.12), 34, 11), marble, 0, -0.35, 0.6);
   add(scene, metric(box(6.6, 0.05, 4.7, 0.03), 6.6, 4.7), leather, 0, 0.025, 0.25);
   const wall = new THREE.Group(); wall.position.z = -10; scene.add(wall);
   for (let i = -3; i <= 3; i++) {
@@ -181,6 +181,7 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
   const wash = new THREE.SpotLight('#ffc98c', 420, 0, 0.62, 0.9, 1.7); wash.position.set(0, 15.5, -4.6); wash.target.position.set(0, 5.6, -10); // свет картинной лампы на стену
   const rim = new THREE.DirectionalLight('#8fb0e0', 0.45); rim.position.set(7, 5, -4);
   scene.add(key, key.target, wash, wash.target, rim);
+  const faceLight = new THREE.SpotLight('#ffe6cc', 0, 0, 0.42, 0.8, 1.7); faceLight.position.set(-5, 10.5, 5); faceLight.target.position.set(0, 4.5, -6.6); scene.add(faceLight, faceLight.target);
   const calm = [[key, key.intensity], [wash, wash.intensity], [rim, rim.intensity]];
 
   const pm = new THREE.PMREMGenerator(renderer);
@@ -203,14 +204,14 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
   const setLevel = (i) => { if (i !== level) { level = i; onLevel?.(NAMES[i]); } };
   const slide = (e) => { at(e); const p = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0).applyQuaternion(top.getWorldQuaternion(new THREE.Quaternion())), top.getWorldPosition(new THREE.Vector3())), v = ray.ray.intersectPlane(p, new THREE.Vector3()); if (v) setLevel(clamp(Math.round(v.x / 1.17), -1, 1) + 1); };
   function touch(u) {
-    if (busy) return;
+    if (busy || visitor) return;
     if (!u.want) { units.forEach((x) => (x.want = x === u ? 1 : 0)); idle = performance.now(); onArm?.(NAMES[u.level ?? level]); return; }
     if (u.open < 0.55) return; // крышка ещё поднимается
     busy = true; u.down = 1; setTimeout(() => (u.down = 0), 260);
     if (u.level !== null) level = u.level;
     onFire(NAMES[level]);
   }
-  canvas.addEventListener('pointerdown', (e) => { wake(); const h = at(e); if (!h) return; if (h.object.userData.lever) { if (busy) return; drag = true; canvas.setPointerCapture(e.pointerId); slide(e); } else touch(h.object.userData.unit); });
+  canvas.addEventListener('pointerdown', (e) => { wake(); const h = at(e); if (!h) return; if (h.object.userData.lever) { if (busy || visitor) return; drag = true; canvas.setPointerCapture(e.pointerId); slide(e); } else touch(h.object.userData.unit); });
   canvas.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); px = ((e.clientX - r.left) / r.width) * 2 - 1; py = ((e.clientY - r.top) / r.height) * 2 - 1; if (drag) slide(e); });
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = false; });
 
@@ -221,6 +222,27 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
   function stop() { if (alarm) alarm.end = 0; }
   const finish = () => { alarm = null; units.forEach((u) => (u.want = 0)); busy = false; };
 
+  /* ---------- гость ---------- */
+  let guest = null, visitor = null, near = 0;
+  async function ready() { // лепим заранее, пока на экране тихо, чтобы вход не дёргался
+    if (guest || gone) return; const { createGuest } = await import('./guest.js'); if (guest || gone) return;
+    guest = createGuest(); guest.root.scale.setScalar(0.93); guest.root.position.set(12, 0, -6.7); scene.add(guest.root); await renderer.compileAsync(scene, camera); guest.root.visible = false;
+  }
+  // входит справа под мигалку, гасит тревогу, высказывается и уходит
+  async function visit({ onSay, onHush }) {
+    if (visitor || gone) return; visitor = { t: -1, onSay, onHush }; await ready(); if (gone) return;
+    return new Promise((done) => { Object.assign(visitor, { t: 0, done }); guest.root.visible = true; wake(); });
+  }
+  const ease = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
+  function tickVisit(dt, now) {
+    if (!visitor || visitor.t < 0) return; const v = visitor, t = (v.t += dt), IN = 2.5, SAY = 3.2, HUSH = 9.6, OUT = 10.2, END = 12.4;
+    const x = t < SAY ? 9 * (1 - ease(0, IN + 0.2, t) ** 0.8) : 9 * ease(OUT, END, t), walk = t < SAY ? 1 - ease(IN - 0.5, IN, t) : ease(OUT - 0.1, OUT + 0.3, t);
+    const turn = t < SAY ? 1 - ease(IN - 0.35, IN + 0.35, t) : -ease(HUSH + 0.1, OUT + 0.2, t);
+    guest.root.position.x = x; guest.pose(now / 1000, { walk, turn, talk: ease(SAY - 0.3, SAY + 0.3, t) * (1 - ease(HUSH - 0.5, HUSH, t)) });
+    if (!v.quiet && t > IN + 0.1) { v.quiet = true; stop(); } if (!v.said && t > SAY) { v.said = true; v.onSay(); } if (!v.hushed && t > HUSH) { v.hushed = true; v.onHush(); }
+    v.look = ease(0.3, 2.4, t) * (1 - ease(OUT + 0.2, END, t)); if (t > END) { guest.root.visible = false; visitor = null; v.done(); }
+  }
+
   /* ---------- кадр ---------- */
   let last = 0, awake = false, gone = false, shadows = 20, aNeedle = -1.35, vNeedle = 0, wantNeedle = -1.35;
   const v = new THREE.Vector3();
@@ -229,7 +251,8 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
     requestAnimationFrame(frame); const dt = Math.min((now - last) / 1000, 0.05); last = now;
     if (alarm && now > alarm.end) finish();
     if (!alarm && !busy && idle && now - idle > 9000) { units.forEach((u) => (u.want = 0)); idle = 0; }
-    let moving = !!alarm || glow > 0.004;
+    tickVisit(dt, now); near = visitor?.look ?? 0; faceLight.intensity = 190 * near * (1 - 0.75 * Math.min(glow, 1));
+    let moving = !!visitor || !!alarm || glow > 0.004;
     for (const u of units) {
       u.vel += ((u.want - u.open) * 95 - u.vel * 12.5) * dt; u.open += u.vel * dt; if (u.open < 0) { u.open = 0; u.vel *= -0.25; }
       u.lid.rotation.x = -u.open * 1.95; u.press = damp(u.press, u.down, 26, dt); u.cap.position.y = -u.press * 0.13;
@@ -250,7 +273,7 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
 
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
     sx = damp(sx, px + Math.sin(now * 0.00033) * 0.7, 2.2, dt); sy = damp(sy, py + Math.cos(now * 0.00027) * 0.5, 2.2, dt);
-    look.set(0, three ? 2.35 : 2.5, -0.9); from.set(0, 0.47, 0.88).normalize().multiplyScalar(dist).add(look); camera.position.set(from.x + sx * 0.55 * still, from.y - sy * 0.3 * still, from.z); camera.lookAt(look);
+    look.set(0, (three ? 2.35 : 2.5) + near * 1.9, -0.9 - near * 1.5); from.set(0, 0.47 - near * 0.14, 0.88).normalize().multiplyScalar(dist * (1 + near * 0.08)).add(look); camera.position.set(from.x + sx * 0.55 * still, from.y - sy * 0.3 * still, from.z); camera.lookAt(look);
     if (moving) shadows = 3; if (shadows > 0) { renderer.shadowMap.needsUpdate = true; shadows--; }
     renderer.render(scene, camera);
   }
@@ -263,9 +286,9 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
     scene.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose(); } });
     scene.environment?.dispose(); pm.dispose(); renderer.dispose(); renderer.forceContextLoss();
   }
-  resize(); wake();
+  resize(); wake(); setTimeout(() => ready().catch(() => {}), 1500);
 
   // точка предмета на экране, нужна проверкам
   const spot = (o, y = 0) => { const p = o.getWorldPosition(new THREE.Vector3()); p.y += y; p.project(camera); return [((p.x + 1) / 2) * canvas.clientWidth, ((1 - p.y) / 2) * canvas.clientHeight]; };
-  return { start, stop, destroy, busy: () => busy, points: () => ({ units: units.map((u) => spot(u.cap, 0.2)), lever: [-1.17, 0, 1.17].map((x) => { const o = new THREE.Object3D(); o.position.set(x, 0.1, 1.2); top.add(o); o.updateWorldMatrix(true, false); const s = spot(o); top.remove(o); return s; }) }), info: () => ({ open: units.map((u) => +u.open.toFixed(2)), level: NAMES[level], alarm: !!alarm, busy }) };
+  return { start, stop, destroy, visit, busy: () => busy || !!visitor, points: () => ({ units: units.map((u) => spot(u.cap, 0.2)), lever: [-1.17, 0, 1.17].map((x) => { const o = new THREE.Object3D(); o.position.set(x, 0.1, 1.2); top.add(o); o.updateWorldMatrix(true, false); const s = spot(o); top.remove(o); return s; }) }), info: () => ({ open: units.map((u) => +u.open.toFixed(2)), level: NAMES[level], alarm: !!alarm, busy }) };
 }
