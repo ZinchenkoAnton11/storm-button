@@ -1,12 +1,13 @@
 // Кабинет: стол, пульт, маячок. Единица длины равна 10 см
 import * as THREE from 'three';
 import { RGBELoader } from './vendor/jsm/loaders/RGBELoader.js';
+import { createAlbum } from './album.js';
 import { RoundedBoxGeometry } from './vendor/jsm/geometries/RoundedBoxGeometry.js';
 
 const NAMES = ['breeze', 'storm', 'evac'], WORDS = ['БРИЗ', 'ШТОРМ', 'ЭВАКУАЦИЯ'];
 const SLOPE = 0.36, clamp = THREE.MathUtils.clamp, damp = THREE.MathUtils.damp;
 
-export async function createScene(canvas, { outfit, onArm, onFire, onLevel }) {
+export async function createScene(canvas, { outfit, onArm, onFire, onLevel, onAlbum, onPage }) {
   THREE.Cache.enabled = true;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -97,6 +98,8 @@ export async function createScene(canvas, { outfit, onArm, onFire, onLevel }) {
   const needle = new THREE.Group(); needle.position.z = 0.3; baro.add(needle);
   add(needle, box(0.055, 1.75, 0.03, 0.01), steel, 0, 0.62, 0, false); add(needle, cyl(0.14, 0.14, 0.1, 32).rotateX(Math.PI / 2), brass, 0, 0, 0, false);
   add(baro, new THREE.CircleGeometry(2.0, 72), glass, 0, 0, 0.4, false);
+
+  const album = createAlbum({ leatherMap: leather.normalMap, plushMap: tex('wool_n', 1), brass: brassDull }); album.rest(-1.98, 4.1); album.skin(outfit.album); scene.add(album.root);
 
   /* ---------- маячок ---------- */
   const beacon = new THREE.Group(); scene.add(beacon);
@@ -300,9 +303,15 @@ export async function createScene(canvas, { outfit, onArm, onFire, onLevel }) {
     if (u.level !== null) level = u.level;
     onFire(NAMES[level]);
   }
-  canvas.addEventListener('pointerdown', (e) => { wake(); const h = at(e); if (!h) return; if (h.object.userData.lever) { if (busy || visitor || wantSheet) return; drag = true; canvas.setPointerCapture(e.pointerId); slide(e); } else if (h.object.userData.pick !== undefined) { if (!busy && !visitor && !wantSheet) setLevel(h.object.userData.pick); } else touch(h.object.userData.unit); });
+  let swipe = null;
+  const flip = (step) => { const was = album.page; if (album.turn(step) !== was) onPage?.(album.page); };
+  canvas.addEventListener('pointerdown', (e) => { wake();
+    if (album.up) { swipe = e.clientX; canvas.setPointerCapture(e.pointerId); return; }
+    const h = at(e);
+    if (!busy && !visitor && !wantSheet && album.held === 0 && ray.intersectObject(album.hit, false).length && (!h || h.object.userData.unit === undefined)) { units.forEach((u) => (u.want = 0)); onAlbum?.(); return; } if (!h) return; if (h.object.userData.lever) { if (busy || visitor || wantSheet) return; drag = true; canvas.setPointerCapture(e.pointerId); slide(e); } else if (h.object.userData.pick !== undefined) { if (!busy && !visitor && !wantSheet) setLevel(h.object.userData.pick); } else touch(h.object.userData.unit); });
   canvas.addEventListener('pointermove', (e) => { const r = canvas.getBoundingClientRect(); px = ((e.clientX - r.left) / r.width) * 2 - 1; py = ((e.clientY - r.top) / r.height) * 2 - 1; if (drag) slide(e); });
-  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = false; });
+  canvas.addEventListener('pointerup', (e) => { if (swipe !== null && album.up) { const d = e.clientX - swipe, r = canvas.getBoundingClientRect(); flip(Math.abs(d) > 24 ? (d < 0 ? 1 : -1) : e.clientX - r.left > r.width * 0.35 ? 1 : -1); } swipe = null; });
+  for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, (e) => { drag = false; if (n === 'pointercancel') swipe = null; });
 
   /* ---------- тревога ---------- */
   const POWER = { breeze: [0.75, 4.5, 0.7], storm: [1.05, 6, 1], evac: [1.35, 8, 1.35] }; // обороты в секунду, длительность, яркость
@@ -341,7 +350,7 @@ export async function createScene(canvas, { outfit, onArm, onFire, onLevel }) {
     if (alarm && now > alarm.end) finish();
     if (!alarm && !busy && idle && now - idle > 9000) { units.forEach((u) => (u.want = 0)); idle = 0; }
     tickVisit(dt, now); near = visitor?.look ?? 0; faceLight.intensity = 190 * near * (1 - 0.75 * Math.min(glow, 1));
-    let moving = !!visitor || !!alarm || glow > 0.004;
+    let moving = !!visitor || !!alarm || (album.held > 0 && album.held < 1) || glow > 0.004;
     for (const u of units) {
       u.vel += ((u.want - u.open) * 95 - u.vel * 12.5) * dt; u.open += u.vel * dt; if (u.open < 0) { u.open = 0; u.vel *= -0.25; }
       u.press = damp(u.press, u.down, u.rate, dt); u.pose(u);
@@ -365,7 +374,8 @@ export async function createScene(canvas, { outfit, onArm, onFire, onLevel }) {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
     sx = damp(sx, px + Math.sin(now * 0.00033) * 0.7, 2.2, dt); sy = damp(sy, py + Math.cos(now * 0.00027) * 0.5, 2.2, dt);
     if (Math.abs(sheet - wantSheet) > 0.0005) { sheet = damp(sheet, wantSheet, 7, dt); const w = canvas.clientWidth, h = canvas.clientHeight; camera.setViewOffset(w, h, 0, (sheet * h) / 2, w, h); }
-    lookY = damp(lookY, lay.look, 6, dt); look.set(0, lookY + near * 1.9, -0.9 - near * 1.5); from.set(0, 0.47 - near * 0.14, 0.88).normalize().multiplyScalar(dist * (1 + near * 0.08 + sheet * 0.95)).add(look); camera.position.set(from.x + sx * 0.55 * still, from.y - sy * 0.3 * still, from.z); camera.lookAt(look);
+    lookY = damp(lookY, lay.look, 6, dt); look.set(0, lookY - 0.55 * (1 - near) + near * 1.9, -0.9 - near * 1.5); from.set(0, 0.47 - near * 0.14, 0.88).normalize().multiplyScalar(dist * (1.03 + near * 0.05 + sheet * 0.95)).add(look); camera.position.set(from.x + sx * 0.55 * still, from.y - sy * 0.3 * still, from.z); camera.lookAt(look);
+    album.tick(dt, now, camera); const book = album.held; if (book > 0) { calm.forEach(([l]) => (l.intensity *= 1 - 0.72 * book)); scene.environmentIntensity *= 1 - 0.3 * book; faceLight.position.copy(camera.position).add(v.set(-2.2, 3.4, 0.5)); faceLight.target.position.copy(album.root.position).addScaledVector(v.set(1, 0, 0).applyQuaternion(camera.quaternion), 1.1); faceLight.intensity = 92 * book; } else if (faceLight.position.x !== -5) { faceLight.position.set(-5, 10.5, 5); faceLight.target.position.set(0, 4.5, -6.6); }
     if (moving) shadows = 3; if (shadows > 0) { renderer.shadowMap.needsUpdate = true; shadows--; }
     renderer.render(scene, camera);
   }
@@ -379,11 +389,11 @@ export async function createScene(canvas, { outfit, onArm, onFire, onLevel }) {
   // надеть вещь: аппарат, лампа, стол, стены или краска
   async function wear(slot, id) {
     wanted[slot] = id;
-    if (slot === 'device') { if (id !== kind) build(id); } else if (slot === 'lamp') setLamp(id); else if (slot === 'paint') setPaint(id);
+    if (slot === 'device') { if (id !== kind) build(id); } else if (slot === 'lamp') setLamp(id); else if (slot === 'paint') setPaint(id); else if (slot === 'album') album.skin(id);
     else { const m = await skin(tables[slot][0], id); if (wanted[slot] !== id) return; tables[slot][1](m); } // пока грузилось, могли выбрать другое
     shadows = 3; wake();
   }
   const seeLamp = (on) => { showing = on; wake(); }; // в магазине лампа светит, чтобы видеть цвет
-  return { start, stop, visit, wear, seeLamp, sheet: (part) => { wantSheet = part; units.forEach((u) => (u.want = 0)); wake(); }, busy: () => busy || !!visitor,
+  return { start, stop, visit, wear, album, visiting: () => !!visitor, spotAlbum: () => spot(album.hit), seeLamp, sheet: (part) => { wantSheet = part; units.forEach((u) => (u.want = 0)); wake(); }, busy: () => busy || !!visitor,
     points: () => ({ units: units.map((u) => spot(u.at, 0.2)), picks: hits.filter((h) => h.userData.pick !== undefined).map((h) => spot(h)) }), info: () => ({ kind, open: units.map((u) => +u.open.toFixed(2)), level: NAMES[level], alarm: !!alarm, busy }) };
 }

@@ -15,9 +15,12 @@
 <title>Штормовое предупреждение</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <style>
+@font-face{font-family:Caveat;src:url(vendor/Caveat.ttf);font-weight:400 700}
 @font-face{font-family:Golos;src:url(vendor/GolosText.ttf);font-weight:400 900}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+#shop #tabs{gap:0;justify-content:space-between}
+#shop #tabs button{padding-left:7px;padding-right:7px;font-size:14.5px}
 html{background:#0a0807;overscroll-behavior:none}
 body{min-height:100dvh;background:#0a0807;color:#f6f1e7;font:500 17px/1.4 Golos,-apple-system,system-ui,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 main{overflow:clip;min-height:100dvh;max-width:460px;margin:auto;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
@@ -32,10 +35,21 @@ h1{font-size:clamp(22px,8vw,31px);line-height:1.12;font-weight:700;letter-spacin
 #app{display:block;position:fixed;inset:0;max-width:none;padding:0;background:#0a0807}
 #stage{display:block;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .45s}
 #stage.on{opacity:1}
-#status{position:absolute;left:20px;right:20px;bottom:calc(max(env(safe-area-inset-bottom),12px) + 50px);text-align:center;font-weight:600;font-size:clamp(14px,4.3vw,18px);line-height:1.3;color:#f6ead6;text-shadow:0 1px 3px #000,0 0 14px #000;pointer-events:none}
-#bar{position:absolute;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom),12px) + 1px);display:flex;justify-content:center;gap:10px;transition:opacity .3s}
+#status{position:absolute;left:42%;right:14px;bottom:calc(max(env(safe-area-inset-bottom),12px) + 58px);min-height:48px;display:grid;place-items:center;text-align:center;font-weight:600;font-size:clamp(14px,4.3vw,18px);line-height:1.3;color:#f6ead6;text-shadow:0 1px 3px #000,0 0 14px #000;pointer-events:none}
+#bar button{white-space:nowrap}
+#bar{position:absolute;left:36%;right:14px;bottom:calc(max(env(safe-area-inset-bottom),12px) + 1px);display:flex;justify-content:center;gap:10px;transition:opacity .3s}
 #bar.off{opacity:0;pointer-events:none}
 #bar button{min-height:44px;padding:0 17px;border:1px solid #c89b5280;border-radius:22px;background:#17100bd9;color:#f0cf98;font-family:inherit;font-weight:600;font-size:16px;cursor:pointer}
+#app.book #status{left:20px;right:20px}
+#app.book #bar{display:none}
+#bookbar{position:absolute;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom),12px) + 1px);display:none;justify-content:center;gap:10px}
+#app.book #bookbar{display:flex}
+#bookbar button,#ask button{min-height:48px;padding:0 18px;border:1px solid #c89b5280;border-radius:24px;background:#17100bd9;color:#f0cf98;font-family:inherit;font-weight:600;font-size:16px;cursor:pointer}
+#ask{position:absolute;z-index:3;left:0;right:0;bottom:0;max-width:520px;margin:auto;padding:20px 18px calc(max(env(safe-area-inset-bottom),14px) + 6px);display:grid;gap:10px;border-radius:26px 26px 0 0;background:#1a120d;box-shadow:0 -1px 0 #c89b5280,0 -18px 40px #000a;text-align:center;transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.9,.3,1),visibility 0s .42s}
+#ask.on{transform:none;visibility:visible;transition-delay:0s}
+#ask b{font-size:20px;font-weight:700}
+#ask p{margin-bottom:4px;font-size:15px;color:#c6ae90}
+#ask .main{border:0;background:linear-gradient(#f0d29a,#cfa258);color:#1c1306;font-weight:700;font-size:17px}
 #gain{position:absolute;left:0;right:0;top:46%;text-align:center;font-weight:800;font-size:54px;letter-spacing:-.02em;color:#ffe2a6;text-shadow:0 3px 0 #6b3f0c,0 8px 18px #000c;opacity:0;pointer-events:none}
 #gain.on{animation:gain 1.9s cubic-bezier(.2,.8,.3,1)}
 @keyframes gain{0%{opacity:0;transform:translateY(50px) scale(.6)}18%{opacity:1;transform:none}70%{opacity:1;transform:translateY(-26px)}100%{opacity:0;transform:translateY(-70px)}}
@@ -75,7 +89,17 @@ a{color:#ffc9c2}
   <p id="bubble" role="alert"></p>
   <p id="status" role="status">Открываю кабинет</p>
   <p id="gain" aria-hidden="true"></p>
-  <div id="bar" class="off"><button id="swap" type="button">Сменить пульт</button><button id="open" type="button">Магазин</button></div>
+  <div id="bar" class="off"><button id="swap" type="button" aria-label="Сменить пульт">Пульт</button><button id="open" type="button">Магазин</button></div>
+  <div id="bookbar"><button id="reshoot" type="button">Фото</button><button id="shut" type="button">Закрыть альбом</button></div>
+  <section id="ask" aria-label="Фото на обложку" inert>
+    <b>Личному делу нужно фото</b>
+    <p>Останется только на этом телефоне, никуда не отправится</p>
+    <button class="main" id="snap" type="button">Сфоткаться</button>
+    <button id="pickphoto" type="button">Выбрать из галереи</button>
+    <button id="later" type="button">Потом</button>
+    <input id="camera" type="file" accept="image/*" capture="user" hidden>
+    <input id="gallery" type="file" accept="image/*" hidden>
+  </section>
   <section id="shop" aria-label="Магазин" inert>
     <div class="head"><div><b id="wallet"></b><small id="rank"></small></div><button id="close" type="button" aria-label="Закрыть магазин"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
     <div id="tabs" role="tablist"></div>
@@ -130,11 +154,14 @@ const KEY = /^[A-Za-z0-9_-]{8,64}$/;
 // Ключ берём из ссылки Bark или из готовой ссылки на кнопку
 function keyFrom(text) {
   const t = text.trim();
-  const m = t.match(/api\.day\.app\/([^\/?#\s]+)/) || t.match(/#([^\/?#\s]+)$/);
+  const m = t.replace(/~.*$/, '').match(/api\.day\.app\/([^\/?#\s]+)/) || t.match(/#([^\/?#\s~]+)/);
   const k = m ? m[1] : t;
   return KEY.test(k) && k !== 'push' ? k : null;
 }
+// личная ссылка: #ключ~секрет, секрет открывает зашифрованное фото для обложки
+function sealFrom(text) { const m = text.match(/~([A-Za-z0-9_-]{43})$/); return m ? m[1] : null; }
 function store(k) { try { localStorage.setItem('key', k); } catch {} }
+function mySeal() { try { return localStorage.getItem('seal') || ''; } catch { return ''; } }
 function stored() { try { return localStorage.getItem('key') || ''; } catch { return ''; } }
 
 let key, last = {}, room;
@@ -144,6 +171,8 @@ let game;
 function start() {
   key = keyFrom(location.hash) || keyFrom(stored());
   if (key) store(key);
+  const seal = sealFrom(location.hash);
+  if (seal) try { localStorage.setItem('seal', seal); } catch {}
   $('app').hidden = !key;
   $('setup').hidden = !!key;
   if (key) enter();
@@ -186,11 +215,11 @@ function showNote() {
   noteLast = (noteLast + 1) % ENOUGH.length;
   note(ENOUGH[noteLast]);
 }
-function note(text) {
+function note(text, ms = 8000) {
   $('noteText').textContent = text;
   $('note').classList.add('on');
   clearTimeout(noteTimer);
-  noteTimer = setTimeout(() => $('note').classList.remove('on'), 8000);
+  noteTimer = setTimeout(() => $('note').classList.remove('on'), ms);
 }
 $('note').onclick = () => $('note').classList.remove('on');
 
@@ -220,12 +249,15 @@ async function enter() {
   entering = true;
   game = openGame(isDemo() ? 'gameDemo' : 'game', isDemo() ? demoPoints : 0);
   try {
-    const [{createScene}] = await Promise.all([import('./scene.js'), document.fonts.load('700 40px Golos')]);
+    const [{createScene}] = await Promise.all([import('./scene.js'), document.fonts.load('700 40px Golos'), document.fonts.load('700 40px Caveat', 'Пердунья')]);
     room = window.room = await createScene($('stage'), {
       outfit: game.outfit(), onFire: fire,
       onArm: (name, kind) => say(LEVELS[name].word + '. ' + ARMED[kind]),
-      onLevel: name => say(LEVELS[name].word)
+      onLevel: name => say(LEVELS[name].word),
+      onAlbum: openAlbum, onPage: pageHint
     });
+    loadPhoto();
+    room.album.glow(game.state.fresh);
     $('stage').classList.add('on');
     calm();
   } catch (e) {
@@ -244,12 +276,14 @@ async function fire(name) {
   const l = LEVELS[name];
   try {
     await push({title: l.title, body: pick(name), level: l.level, soundUrl: fileUrl(name + '.caf')});
-    const {got, rank} = game.earn(name);
-    say(got ? 'Штаб предупреждён, можно приступать' : 'Штаб предупреждён. За этот час очки уже все');
-    if (got) gain(got);
     const n = countAlarm();
-    if (rank) promote(rank, n);
-    if (n >= 5) comeIn(room).catch(console.error);
+    const {got, medals, rank} = game.earn(name, game.outfit().device, n);
+    say(got ? 'Штаб предупреждён, можно приступать' : 'Штаб предупреждён. За этот час очки уже все');
+    const all = got + medals.reduce((a, m) => a + m.gift, 0);
+    if (all) gain(all);
+    if (n >= 5) hold = true;
+    honour(medals, rank);
+    if (n >= 5) comeIn(room).catch(console.error).finally(() => { hold = false; });
   } catch {
     room.stop();
     say('Не вышло подтвердить отправку, проверь интернет и нажми ещё раз', true);
@@ -264,11 +298,96 @@ function gain(n) {
   void $('gain').offsetWidth;
   $('gain').classList.add('on');
 }
-// новое звание: уведомление и ей, и в штаб
-function promote(rank, n) {
-  setTimeout(() => note('Новое звание: «' + rank + '»'), n === 3 ? 9500 : n >= 5 ? 14000 : 1600);
-  push({title: 'Новое звание', body: 'За выслугу ветра присвоено: «' + rank + '»', level: 'active'}).catch(() => {});
+// медали и звания: уведомления ей по очереди, в штаб одним сообщением
+let hold = false, noteLine = [], showingNotes = false;
+function honour(medals, rank) {
+  const texts = medals.map(m => 'Медаль «' + m.name + '», +' + m.gift);
+  if (rank) texts.push('Новое звание: «' + rank + '»');
+  if (!texts.length) return;
+  room.album.glow(true);
+  noteLine.push(...texts);
+  runNotes();
+  push({title: medals.length ? 'Новая награда' : 'Новое звание', body: [...medals.map(m => 'Медаль «' + m.name + '»'), ...(rank ? ['Звание «' + rank + '»'] : [])].join(', '), level: 'active'}).catch(() => {});
 }
+async function runNotes() {
+  if (showingNotes) return;
+  showingNotes = true;
+  const nap = ms => new Promise(r => setTimeout(r, ms));
+  await nap(1600);
+  while (noteLine.length) {
+    while (hold || $('note').classList.contains('on')) await nap(300);
+    note(noteLine.shift(), 3800);
+    await nap(4300);
+  }
+  showingNotes = false;
+}
+
+/* ---------- альбом ---------- */
+const PAGES = ['Звания', 'Медали, лист 1 из 3', 'Медали, лист 2 из 3', 'Медали, лист 3 из 3'];
+let hasPhoto = false;
+function showPhoto(url) {
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => { room.album.photo(img); hasPhoto = true; ok(); };
+    img.onerror = no;
+    img.src = url;
+  });
+}
+function loadPhoto() {
+  let url = null;
+  try { url = localStorage.getItem('photo'); } catch {}
+  if (url) showPhoto(url).catch(() => {});
+}
+// нажала «Потом»: на обложку встаёт снимок из личной ссылки
+async function sealedPhoto() {
+  if (hasPhoto || !mySeal()) return;
+  const raw = await (await fetch('cover.bin')).arrayBuffer();
+  const secret = Uint8Array.from(atob(mySeal().replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const k = await crypto.subtle.importKey('raw', secret, 'AES-GCM', false, ['decrypt']);
+  const jpg = await crypto.subtle.decrypt({name: 'AES-GCM', iv: raw.slice(0, 12)}, k, raw.slice(12));
+  const url = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(new Blob([jpg], {type: 'image/jpeg'})); });
+  await showPhoto(url);
+  try { localStorage.setItem('photo', url); } catch {}
+}
+function pageHint(page) { say(page < 0 ? 'Нажми, чтобы открыть' : PAGES[page]); $('reshoot').hidden = page >= 0; }
+function openAlbum() {
+  const a = room.album;
+  a.fill(game.state); a.lift(true);
+  $('app').classList.add('book');
+  $('note').classList.remove('on');
+  game.seen(); a.glow(false);
+  if (hasPhoto) pageHint(-1); else askPhoto(true);
+}
+function askPhoto(on) {
+  $('ask').classList.toggle('on', on); $('ask').inert = !on;
+  $('later').textContent = hasPhoto ? 'Оставить как есть' : 'Потом';
+  $('bookbar').hidden = on;
+  if (on) say(''); else pageHint(room.album.page);
+}
+$('shut').onclick = () => { room.album.lift(false); $('app').classList.remove('book'); calm(); };
+$('reshoot').onclick = () => askPhoto(true);
+$('later').onclick = () => { askPhoto(false); sealedPhoto().catch(() => {}); };
+$('snap').onclick = () => $('camera').click();
+$('pickphoto').onclick = () => $('gallery').click();
+for (const id of ['camera', 'gallery']) $(id).onchange = async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const src = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((ok, no) => { img.onload = ok; img.onerror = no; img.src = src; });
+    // обрезаем до квадрата, чуть выше середины, чтобы лицо не ушло за край
+    const side = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas');
+    c.width = c.height = 736;
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) * 0.35, side, side, 0, 0, 736, 736);
+    const url = c.toDataURL('image/jpeg', 0.86);
+    await showPhoto(url);
+    askPhoto(false);
+    try { localStorage.setItem('photo', url); } catch { say('Фото не сохранилось, на телефоне мало места', true); }
+  } catch { askPhoto(false); say('Это фото не открылось, попробуй другое', true); }
+  URL.revokeObjectURL(src);
+};
 
 /* ---------- магазин ---------- */
 const tex = f => `url(tex/${f}_c.jpg)`;
@@ -285,6 +404,7 @@ const LOOKS = {
   lamp: {red: dome('#ff2412'), amber: dome('#ff9410'), blue: dome('#2454ff'), violet: dome('#a42cff')},
   desk: {black: tex('marbleBlack'), white: tex('marble'), oak: tex('oak'), onyx: `linear-gradient(#0d5a34b0,#0d5a34b0),${tex('onyx')}`},
   wall: {walnut: tex('walnut'), oak: tex('oak'), bunker: tex('concrete'), velvet: 'linear-gradient(115deg,#0b3a26,#1c6b49 45%,#0a3020)'},
+  album: {green: 'linear-gradient(130deg,#1c5a41,#0b2c1f)', wine: 'linear-gradient(130deg,#7c1a2a,#3b0710)', plush: 'radial-gradient(#f7a3c3,#d9628f)', gold: 'linear-gradient(130deg,#fff0c4,#dca045 45%,#8a5a14)'},
   paint: {red: ball('#ff9a8e', '#c4160f', '#6d0705'), black: ball('#8b8d96', '#17171b', '#050506'), ice: ball('#fff', '#bfe6f7', '#6fa6c2'), gold: ball('#fff3cf', '#e2a340', '#8a5a14')}
 };
 let slot = 'device', seen;
@@ -314,7 +434,7 @@ function show(where, id) { return room.wear(where, id).catch(() => { $('rank').t
 function pickTab(name) {
   const on = game.outfit();
   if (seen && seen !== on[slot]) show(slot, on[slot]);
-  slot = name; seen = on[slot]; room.seeLamp(slot === 'lamp'); draw();
+  slot = name; seen = on[slot]; room.seeLamp(slot === 'lamp'); if (slot === 'album' || room.album.held > 0) room.album.preview(slot === 'album'); draw();
 }
 $('tabs').append(...SLOTS.map(([id, name]) => {
   const b = document.createElement('button');
@@ -328,12 +448,14 @@ $('open').onclick = () => {
   room.sheet($('shop').offsetHeight / $('stage').clientHeight);
 };
 $('close').onclick = () => {
-  pickTab(slot); room.seeLamp(false);
+  pickTab(slot); room.seeLamp(false); room.album.preview(false);
   $('shop').classList.remove('on'); $('shop').inert = true; room.sheet(0); calm();
 };
 $('deal').onclick = () => {
   if (!game.owns(slot, seen) && !game.buy(slot, seen)) return;
-  game.wear(slot, seen); draw();
+  game.wear(slot, seen);
+  const {medals, rank} = game.styled();
+  draw(); honour(medals, rank);
 };
 // быстрая смена: по кругу из тех аппаратов, что уже есть
 $('swap').onclick = () => {
@@ -346,7 +468,7 @@ $('swap').onclick = () => {
 $('make').onclick = async () => {
   const k = keyFrom($('link').value);
   if (!k) { $('hint').textContent = 'Не похоже на ссылку из Bark, скопируй её целиком'; return; }
-  const url = location.origin + location.pathname + '#' + k;
+  const url = location.origin + location.pathname + '#' + k + (mySeal() ? '~' + mySeal() : '');
   // На экране «Домой» ключ вводят уже для себя, поэтому сразу открываем кнопку
   if (navigator.standalone) { store(k); start(); return; }
   try {
