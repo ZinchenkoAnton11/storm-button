@@ -60,7 +60,7 @@ export function createGuest() {
     head.rotation.set(0.05 + 0.075 * talk * Math.sin(t * 6.1) + 0.03 * Math.sin(t * 1.4), 0.07 * talk * Math.sin(t * 2.3) + 0.25 * Math.abs(turn) * Math.sign(turn), 0.045 * talk * Math.sin(t * 1.9 + 1));
     arm.rotation.set(0.95 * (1 - talk) - 0.05, 0, talk * 0.17 * Math.sin(t * 9.5)); arm.visible = true;
     const open = talk * (0.25 + 0.75 * Math.abs(Math.sin(t * 7.7) * Math.sin(t * 4.3 + 0.7))), b = t % 3.1;
-    mood({ open, anger: 0.35 + 0.65 * talk, blink: b < 0.16 ? Math.sin((b / 0.16) * Math.PI) : 0 });
+    mood({ open, anger: 0.7 * talk, blink: b < 0.16 ? Math.sin((b / 0.16) * Math.PI) : 0 });
   }
   pose(0, { walk: 0, talk: 0, turn: 0 });
   return { root, pose };

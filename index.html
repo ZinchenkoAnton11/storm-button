@@ -19,6 +19,9 @@
 @font-face{font-family:Golos;src:url(vendor/GolosText.ttf);font-weight:400 900}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
+/* на компьютере показываем как на телефоне */
+@media (min-aspect-ratio:7/10){#app{left:50%!important;right:auto!important;width:46.2dvh!important;margin-left:-23.1dvh!important;overflow:hidden}}
+@media (min-aspect-ratio:7/10) and (max-height:800px){#bar,#status,#bookbar{zoom:.72}}
 #shop #tabs{gap:0;justify-content:space-between}
 #shop #tabs button{padding-left:5px;padding-right:5px;font-size:clamp(13px,3.5vw,14.5px)}
 html{background:#0a0807;overscroll-behavior:none}
@@ -259,11 +262,17 @@ async function enter() {
     loadPhoto();
     room.album.glow(game.state.fresh);
     $('stage').classList.add('on');
+    sessionStorage.removeItem('tries');
     calm();
   } catch (e) {
     console.error(e);
     entering = false;
-    say('Кабинет не открылся, проверь интернет и зайди ещё раз', true);
+    // связь моргнула: две попытки сами, потом просим нажать
+    const tries = Number(sessionStorage.getItem('tries') || 0);
+    if (tries < 2) { sessionStorage.setItem('tries', tries + 1); setTimeout(() => location.reload(), 1200); return; }
+    sessionStorage.removeItem('tries');
+    say('Кабинет не открылся, проверь интернет и нажми на экран', true);
+    addEventListener('pointerdown', () => location.reload(), {once: true});
   }
 }
 // всё спокойно: подсказка и кнопки внизу
