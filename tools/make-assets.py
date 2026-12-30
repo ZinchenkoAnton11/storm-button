@@ -1,7 +1,6 @@
-# Звуки и иконка с нуля: python tools/make-assets.py, нужны numpy, Pillow и ffmpeg
+# Звуки с нуля: python tools/make-assets.py, нужны numpy и ffmpeg
 import subprocess, wave, os
 import numpy as np
-from PIL import Image, ImageDraw
 SR = 44100
 
 def reson(x, f, bw):
@@ -41,10 +40,3 @@ make('storm', 2.3, [(0, 120), (.2, 88), (.6, 105), (.85, 75), (1, 130)], .13, 7,
 make('evac', 4.6, [(0, 95), (.15, 70), (.45, 92), (.6, 58), (.85, 48), (1, 38)], .2, 11,
      [(.3, .325), (.52, .56), (.72, .74), (.8, .83), (.89, .92)])
 
-S = 1080; im = Image.new('RGB', (S, S), '#09111e'); d = ImageDraw.Draw(im); c = S // 2
-def disc(r, fill, dy=0): d.ellipse((c-r, c-r+dy, c+r, c+r+dy), fill=fill)
-for k in range(24): d.pieslice((c-440, c-440, c+440, c+440), k*15, k*15+15, fill='#e9b41c' if k % 2 else '#17191d')
-disc(350, '#101317'); disc(300, '#6d0d09', 24)
-for r in range(300, 0, -2):
-    m = r / 300; disc(r, (int(232-52*m), int(66-42*m), int(54-35*m)), int(-14*(1-m)) - 12)
-im.resize((360, 360), Image.LANCZOS).save('icon.png')
