@@ -67,7 +67,7 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
   }
 
   // Барометр на стене: стрелка показывает последнюю тревогу
-  const baro = new THREE.Group(); baro.position.set(0, three ? 4.15 : 4.75, 0.3); baro.scale.setScalar(three ? 0.86 : 0.8); wall.add(baro);
+  const baro = new THREE.Group(); baro.position.set(0, three ? 4.15 : 4.3, 0.3); baro.scale.setScalar(three ? 0.86 : 0.8); wall.add(baro);
   add(baro, lathe([[0, 0], [2.25, 0], [2.42, 0.1], [2.42, 0.3], [2.2, 0.46], [2.02, 0.42], [1.98, 0.22]]).rotateX(Math.PI / 2), brass);
   const dial = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.fillStyle = '#efe6d2'; g.fillRect(0, 0, 1024, 1024); g.translate(512, 512); g.fillStyle = g.strokeStyle = '#1d1711';
@@ -193,7 +193,7 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight, a = w / h; if (!w || !h) return;
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(w, h, false); camera.aspect = a;
-    camera.fov = 34; const half = Math.tan(THREE.MathUtils.degToRad(17)); dist = Math.max((W * 0.5 + 0.28) / (half * a) + 1.7, 12.5); camera.updateProjectionMatrix(); wake();
+    camera.fov = 34; const half = Math.tan(THREE.MathUtils.degToRad(17)); dist = Math.max((W * 0.5 + (three ? 0.28 : 0.55)) / (half * a) + 1.7, 12.5); camera.updateProjectionMatrix(); wake();
   }
   const sizes = new ResizeObserver(resize); sizes.observe(canvas);
 
@@ -250,7 +250,7 @@ export async function createScene(canvas, { variant, onArm, onFire, onLevel }) {
 
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
     sx = damp(sx, px + Math.sin(now * 0.00033) * 0.7, 2.2, dt); sy = damp(sy, py + Math.cos(now * 0.00027) * 0.5, 2.2, dt);
-    look.set(0, three ? 2.35 : 2.75, -0.9); from.set(0, 0.47, 0.88).normalize().multiplyScalar(dist).add(look); camera.position.set(from.x + sx * 0.55 * still, from.y - sy * 0.3 * still, from.z); camera.lookAt(look);
+    look.set(0, three ? 2.35 : 2.5, -0.9); from.set(0, 0.47, 0.88).normalize().multiplyScalar(dist).add(look); camera.position.set(from.x + sx * 0.55 * still, from.y - sy * 0.3 * still, from.z); camera.lookAt(look);
     if (moving) shadows = 3; if (shadows > 0) { renderer.shadowMap.needsUpdate = true; shadows--; }
     renderer.render(scene, camera);
   }
