@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Шторм">
+<meta name="theme-color" content="#09111e">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Штормовое предупреждение</title>
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:#09111e}
+body{min-height:100dvh;background:#09111e;color:#f1f4f8;font:500 17px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+main{min-height:100dvh;max-width:460px;margin:auto;padding:calc(env(safe-area-inset-top) + 28px) 22px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+h1{font-size:clamp(22px,8vw,31px);line-height:1.12;font-weight:700;letter-spacing:-.02em}
+.sub{margin-top:8px;color:#a9b6c8}
+.bezel{width:min(80vw,330px,46dvh);aspect-ratio:1;margin:auto;border-radius:50%;padding:7.5%;background:repeating-conic-gradient(#e9b41c 0 15deg,#17191d 15deg 30deg);box-shadow:0 18px 34px #0009,inset 0 2px 3px #fff5,inset 0 -4px 7px #0009}
+.well{height:100%;border-radius:50%;background:#101317;padding:5%;box-shadow:inset 0 7px 15px #000}
+#fire{display:block;width:100%;height:calc(100% - 10px);border:0;border-radius:50%;cursor:pointer;color:#fff;font-family:inherit;font-weight:700;font-size:clamp(19px,7vw,29px);line-height:1.1;background:radial-gradient(circle at 50% 28%,#ee4a3d,#cf2219 48%,#a51510);box-shadow:0 10px 0 #6d0d09,0 16px 18px #000a,inset 0 3px 5px #ffffff59,inset 0 -8px 16px #6d0d0980;transition:transform .09s,box-shadow .09s}
+#fire:active,#fire:disabled{transform:translateY(8px);box-shadow:0 2px 0 #6d0d09,0 4px 6px #000a,inset 0 3px 5px #ffffff40,inset 0 -8px 16px #6d0d0980}
+.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:5px;border-radius:17px;background:#142033}
+.levels button{min-height:54px;border:0;border-radius:13px;background:none;color:#b9c5d5;font-family:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.levels [aria-pressed=true]{background:#f1f4f8;color:#09111e}
+#status{min-height:48px;margin-top:16px;text-align:center;color:#d5dde8}
+#status.bad{color:#ffb0a6}
+#setup{justify-content:center}
+ol{padding-left:24px;display:grid;gap:12px}
+input{width:100%;padding:16px;border:1px solid #3a4b64;border-radius:14px;background:#142033;color:#fff;font-family:inherit;font-weight:500;font-size:16px;-webkit-user-select:text;user-select:text}
+.go{width:100%;min-height:56px;border:0;border-radius:14px;background:#d3281e;color:#fff;font-family:inherit;font-weight:700;font-size:17px;cursor:pointer}
+a{color:#ffc9c2}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+</style>
+</head>
+<body>
+<main id="app" hidden>
+  <header><h1>Штормовое предупреждение</h1><p class="sub">Выбери силу ветра и жми</p></header>
+  <div class="bezel"><div class="well"><button id="fire" type="button">Предупредить</button></div></div>
+  <section>
+    <div class="levels" role="group" aria-label="Сила ветра">
+      <button type="button" data-level="breeze" aria-pressed="true">Бриз</button>
+      <button type="button" data-level="storm" aria-pressed="false">Шторм</button>
+      <button type="button" data-level="evac" aria-pressed="false">Эвакуация</button>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+</main>
+<main id="setup" hidden>
+  <h1>Подключить штаб</h1>
+  <ol>
+    <li>Поставь <a href="https://apps.apple.com/app/id1403753865">Bark</a> на телефон, куда должны приходить тревоги, и разреши уведомления</li>
+    <li>Скопируй в нём любую ссылку вида api.day.app/…</li>
+    <li>Вставь её сюда</li>
+  </ol>
+  <input id="link" aria-label="Ссылка из Bark" placeholder="https://api.day.app/…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+  <button class="go" id="make" type="button">Получить ссылку на кнопку</button>
+  <p id="hint" role="status"></p>
+</main>
+<script>
+const LEVELS = {
+  breeze: {title: 'Лёгкий бриз', level: 'active', texts: [
+    'Ожидается слабый ветер южных направлений. Паники нет, форточка приветствуется',
+    'Зафиксировано локальное движение воздуха. Население сохраняет достоинство',
+    'Метеослужба сообщает о кратковременном дуновении. Свечи лучше убрать'
+  ]},
+  storm: {title: 'Штормовое предупреждение', level: 'active', texts: [
+    'Ожидаются порывы до 25 метров в секунду. Закрепите лёгкие предметы',
+    'Циклон набрал силу и сменил курс. Курс теперь на вас',
+    'Барометр упал. Барометр просит его не поднимать'
+  ]},
+  evac: {title: 'ЭВАКУАЦИЯ', level: 'timeSensitive', texts: [
+    'Покиньте помещение. Вещи не собирайте, кота берите',
+    'Это не учебная тревога. Учебная была вчера, и её никто не забыл',
+    'Стихии присвоено имя. Спасатели отказались выезжать'
+  ]}
+};
+const $ = id => document.getElementById(id);
+const KEY = /^[A-Za-z0-9_-]{8,64}$/;
+
+// Ключ берём из ссылки Bark или из готовой ссылки на кнопку
+function keyFrom(text) {
+  const t = text.trim();
+  const m = t.match(/api\.day\.app\/([^\/?#\s]+)/) || t.match(/#([^\/?#\s]+)$/);
+  const k = m ? m[1] : t;
+  return KEY.test(k) && k !== 'push' ? k : null;
+}
+function store(k) { try { localStorage.setItem('key', k); } catch {} }
+function stored() { try { return localStorage.getItem('key') || ''; } catch { return ''; } }
+
+let key, level = 'breeze', last = {};
+function start() {
+  key = keyFrom(location.hash) || keyFrom(stored());
+  if (key) store(key);
+  $('app').hidden = !key;
+  $('setup').hidden = !!key;
+}
+addEventListener('hashchange', start);
+start();
+
+document.querySelectorAll('[data-level]').forEach(b => b.onclick = () => {
+  level = b.dataset.level;
+  document.querySelectorAll('[data-level]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+
+function pick(name) {
+  const list = LEVELS[name].texts;
+  let i;
+  do i = Math.floor(Math.random() * list.length); while (i === last[name]);
+  last[name] = i;
+  return list[i];
+}
+function say(text, bad) { $('status').textContent = text; $('status').className = bad ? 'bad' : ''; }
+
+$('fire').onclick = async () => {
+  $('fire').disabled = true;
+  say('Передаю в штаб');
+  const l = LEVELS[level];
+  const file = name => new URL(name, location.origin + location.pathname).href;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 12000);
+  try {
+    const r = await fetch('https://api.day.app/push', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json; charset=utf-8'},
+      body: JSON.stringify({device_key: key, title: l.title, body: pick(level), level: l.level,
+        group: 'Шторм', icon: file('icon.png'), soundUrl: file(level + '.caf')}),
+      signal: stop.signal
+    });
+    if (!r.ok) throw new Error(r.status);
+    say('Штаб предупреждён, можно приступать');
+  } catch {
+    say('Не вышло подтвердить отправку, проверь интернет и нажми ещё раз', true);
+  }
+  clearTimeout(timer);
+  setTimeout(() => { $('fire').disabled = false; }, 1500);
+};
+
+$('make').onclick = async () => {
+  const k = keyFrom($('link').value);
+  if (!k) { $('hint').textContent = 'Не похоже на ссылку из Bark, скопируй её целиком'; return; }
+  const url = location.origin + location.pathname + '#' + k;
+  // На экране «Домой» ключ вводят уже для себя, поэтому сразу открываем кнопку
+  if (navigator.standalone) { store(k); start(); return; }
+  try {
+    if (navigator.share) await navigator.share({url});
+    else { await navigator.clipboard.writeText(url); $('hint').textContent = 'Ссылка скопирована, отправь её владелице стихии'; }
+  } catch (e) {
+    if (e.name !== 'AbortError') { $('link').value = url; $('hint').textContent = 'Скопируй ссылку из поля и отправь её владелице стихии'; }
+  }
+};
+</script>
+</body>
+</html>
