@@ -160,7 +160,9 @@ async function fire(name) {
   const stop = new AbortController();
   const timer = setTimeout(() => stop.abort(), 12000);
   try {
-    const r = await fetch('https://api.day.app/push', {
+    // показ на своём компьютере: тревога понарошку, наружу ничего не уходит
+    const demo = location.hostname === '127.0.0.1' && key.startsWith('DEMO');
+    const r = demo ? new Response('{}') : await fetch('https://api.day.app/push', {
       method: 'POST',
       headers: {'Content-Type': 'application/json; charset=utf-8'},
       body: JSON.stringify({device_key: key, title: l.title, body: pick(name), level: l.level,
