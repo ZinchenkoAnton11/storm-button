@@ -33,8 +33,32 @@ h1{font-size:clamp(22px,8vw,31px);line-height:1.12;font-weight:700;letter-spacin
 #stage{display:block;width:100%;height:100%;touch-action:none;opacity:0;transition:opacity .45s}
 #stage.on{opacity:1}
 #status{position:absolute;left:20px;right:20px;bottom:calc(max(env(safe-area-inset-bottom),12px) + 50px);text-align:center;font-weight:600;font-size:clamp(14px,4.3vw,18px);line-height:1.3;color:#f6ead6;text-shadow:0 1px 3px #000,0 0 14px #000;pointer-events:none}
-#swap{position:absolute;left:50%;bottom:calc(max(env(safe-area-inset-bottom),12px) + 1px);transform:translateX(-50%);min-height:44px;padding:0 18px;border:0;background:none;color:#e3b878;font-family:inherit;font-weight:600;font-size:16px;text-shadow:0 1px 3px #000,0 0 12px #000;cursor:pointer;transition:opacity .3s}
-#swap:disabled{opacity:0}
+#bar{position:absolute;left:0;right:0;bottom:calc(max(env(safe-area-inset-bottom),12px) + 1px);display:flex;justify-content:center;gap:10px;transition:opacity .3s}
+#bar.off{opacity:0;pointer-events:none}
+#bar button{min-height:44px;padding:0 17px;border:1px solid #c89b5280;border-radius:22px;background:#17100bd9;color:#f0cf98;font-family:inherit;font-weight:600;font-size:16px;cursor:pointer}
+#gain{position:absolute;left:0;right:0;top:46%;text-align:center;font-weight:800;font-size:54px;letter-spacing:-.02em;color:#ffe2a6;text-shadow:0 3px 0 #6b3f0c,0 8px 18px #000c;opacity:0;pointer-events:none}
+#gain.on{animation:gain 1.9s cubic-bezier(.2,.8,.3,1)}
+@keyframes gain{0%{opacity:0;transform:translateY(50px) scale(.6)}18%{opacity:1;transform:none}70%{opacity:1;transform:translateY(-26px)}100%{opacity:0;transform:translateY(-70px)}}
+#shop{position:absolute;z-index:3;left:0;right:0;bottom:0;height:46%;min-height:350px;max-width:520px;margin:auto;padding:16px 16px calc(max(env(safe-area-inset-bottom),14px) + 4px);display:flex;flex-direction:column;gap:12px;border-radius:26px 26px 0 0;background:#1a120d;box-shadow:0 -1px 0 #c89b5280,0 -18px 40px #000a;transform:translateY(105%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.9,.3,1),visibility 0s .42s}
+#shop.on{transform:none;visibility:visible;transition-delay:0s}
+.head{display:flex;align-items:center;gap:12px}
+.head div{flex:1;min-width:0}
+.head b{display:block;font-size:20px;font-weight:700;line-height:1.2}
+.head small{display:block;margin-top:2px;font-size:clamp(12px,3.4vw,14px);color:#c6ae90}
+#close{width:44px;height:44px;border:0;border-radius:50%;background:#2c2018;color:#f6ead6;font-size:0;cursor:pointer}
+#close svg{width:18px;vertical-align:middle}
+#tabs{display:flex;justify-content:space-between;gap:4px}
+#tabs button{flex:1 1 auto;min-height:40px;padding:0 6px;border:0;border-radius:12px;background:none;color:#c6ae90;font-family:inherit;font-weight:600;font-size:clamp(13px,3.7vw,15px);cursor:pointer}
+#tabs [aria-selected=true]{background:#33251b;color:#ffe9c8}
+#goods{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+#goods button{display:flex;flex-direction:column;min-width:0;padding:6px;border:2px solid #0000;border-radius:16px;background:#261b14;color:#f6ead6;font-family:inherit;font-weight:600;font-size:13px;line-height:1.2;text-align:center;cursor:pointer}
+#goods [aria-pressed=true]{border-color:#e3b878}
+#goods i{flex:1;min-height:52px;border-radius:11px;background-size:cover;background-position:center;display:grid;place-items:center;overflow:hidden}
+#goods i svg{width:62%;max-height:80%}
+#goods span{margin-top:7px;min-height:32px;display:grid;place-items:center}
+#goods small{margin-top:2px;font-size:13px;color:#e3b878}
+#deal{min-height:50px;border:0;border-radius:15px;background:linear-gradient(#f0d29a,#cfa258);color:#1c1306;font-family:inherit;font-weight:700;font-size:17px;cursor:pointer}
+#deal:disabled{background:#33251b;color:#b79f82}
 #status.bad{color:#ffc2b8}
 #setup{justify-content:center}
 ol{padding-left:24px;display:grid;gap:12px}
@@ -50,7 +74,14 @@ a{color:#ffc9c2}
   <canvas id="stage" role="img" aria-label="Пульт тревоги на столе директора"></canvas>
   <p id="bubble" role="alert"></p>
   <p id="status" role="status">Открываю кабинет</p>
-  <button id="swap" type="button" disabled>Сменить пульт</button>
+  <p id="gain" aria-hidden="true"></p>
+  <div id="bar" class="off"><button id="swap" type="button">Сменить пульт</button><button id="open" type="button">Магазин</button></div>
+  <section id="shop" aria-label="Магазин" inert>
+    <div class="head"><div><b id="wallet"></b><small id="rank"></small></div><button id="close" type="button" aria-label="Закрыть магазин"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M3 3l12 12M15 3L3 15"/></svg></button></div>
+    <div id="tabs" role="tablist"></div>
+    <div id="goods"></div>
+    <button id="deal" type="button"></button>
+  </section>
 </main>
 <main id="setup" hidden>
   <h1>Подключить штаб</h1>
@@ -64,6 +95,8 @@ a{color:#ffc9c2}
   <p id="hint" role="status"></p>
 </main>
 <script type="module">
+import {openGame, SLOTS, GOODS} from './game.js';
+
 const LEVELS = {
   breeze: {word: 'Бриз', title: 'Лёгкий бриз', level: 'active', texts: [
     'Ожидается слабый ветер южных направлений. Паники нет, форточка приветствуется',
@@ -105,10 +138,9 @@ function store(k) { try { localStorage.setItem('key', k); } catch {} }
 function stored() { try { return localStorage.getItem('key') || ''; } catch { return ''; } }
 
 let key, last = {}, room;
-// Какой пульт стоит: 1 с рычагом, 2 с тремя кнопками. Выбор запоминается
-let variant = 1;
-try { variant = localStorage.getItem('desk') === '2' ? 2 : 1; } catch {}
-const HELLO = {1: 'Поставь рычаг и открой крышку', 2: 'Открой нужную крышку'};
+const HELLO = {lever: 'Поставь рычаг и открой крышку', three: 'Открой нужную крышку', phone: 'Выбери силу и сними трубку', knife: 'Выбери силу и сними предохранитель'};
+const ARMED = {lever: 'Крышка открыта, жми', three: 'Крышка открыта, жми', phone: 'Трубка снята, крути диск', knife: 'Предохранитель снят, дёргай'};
+let game;
 function start() {
   key = keyFrom(location.hash) || keyFrom(stored());
   if (key) store(key);
@@ -152,80 +184,164 @@ let noteTimer, noteLast = -1;
 function showNote() {
   // Первой всегда идёт авторская фраза, дальше по кругу
   noteLast = (noteLast + 1) % ENOUGH.length;
-  $('noteText').textContent = ENOUGH[noteLast];
+  note(ENOUGH[noteLast]);
+}
+function note(text) {
+  $('noteText').textContent = text;
   $('note').classList.add('on');
   clearTimeout(noteTimer);
   noteTimer = setTimeout(() => $('note').classList.remove('on'), 8000);
 }
 $('note').onclick = () => $('note').classList.remove('on');
 
+// показ на своём компьютере: тревога понарошку, наружу ничего не уходит, очки для пробы магазина
+const isDemo = () => location.hostname === '127.0.0.1' && key.startsWith('DEMO');
+const demoPoints = 3000;
+
+async function push(message) {
+  if (isDemo()) return;
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 12000);
+  try {
+    const r = await fetch('https://api.day.app/push', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json; charset=utf-8'},
+      body: JSON.stringify({device_key: key, group: 'Шторм', icon: fileUrl('icon.png'), ...message}),
+      signal: stop.signal
+    });
+    if (!r.ok) throw new Error(r.status);
+  } finally { clearTimeout(timer); }
+}
+const fileUrl = f => new URL(f, location.origin + location.pathname).href;
+
 let entering;
 async function enter() {
   if (entering) return;
   entering = true;
+  game = openGame(isDemo() ? 'gameDemo' : 'game', isDemo() ? demoPoints : 0);
   try {
     const [{createScene}] = await Promise.all([import('./scene.js'), document.fonts.load('700 40px Golos')]);
     room = window.room = await createScene($('stage'), {
-      variant, onFire: fire,
-      onArm: name => say(LEVELS[name].word + '. Крышка открыта, жми'),
+      outfit: game.outfit(), onFire: fire,
+      onArm: (name, kind) => say(LEVELS[name].word + '. ' + ARMED[kind]),
       onLevel: name => say(LEVELS[name].word)
     });
     $('stage').classList.add('on');
-    say(HELLO[variant]);
-    $('swap').disabled = false;
+    calm();
   } catch (e) {
     console.error(e);
     entering = false;
     say('Кабинет не открылся, проверь интернет и зайди ещё раз', true);
   }
 }
-
-$('swap').onclick = async () => {
-  if (!room || room.busy()) return;
-  $('swap').disabled = true;
-  $('stage').classList.remove('on');
-  await new Promise(r => setTimeout(r, 450));
-  room.destroy();
-  room = null;
-  const fresh = $('stage').cloneNode();
-  $('stage').replaceWith(fresh);
-  variant = variant === 1 ? 2 : 1;
-  try { localStorage.setItem('desk', variant); } catch {}
-  say('Меняю пульт');
-  entering = false;
-  await enter();
-};
+// всё спокойно: подсказка и кнопки внизу
+function calm(text) { say(text || HELLO[game.outfit().device]); $('open').textContent = 'Магазин, ' + game.points; $('bar').classList.remove('off'); }
 
 async function fire(name) {
-  const here = room;
-  $('swap').disabled = true;
-  here.start(name);
+  $('bar').classList.add('off');
+  room.start(name);
   say('Передаю в штаб');
   const l = LEVELS[name];
-  const file = f => new URL(f, location.origin + location.pathname).href;
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), 12000);
   try {
-    // показ на своём компьютере: тревога понарошку, наружу ничего не уходит
-    const demo = location.hostname === '127.0.0.1' && key.startsWith('DEMO');
-    const r = demo ? new Response('{}') : await fetch('https://api.day.app/push', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json; charset=utf-8'},
-      body: JSON.stringify({device_key: key, title: l.title, body: pick(name), level: l.level,
-        group: 'Шторм', icon: file('icon.png'), soundUrl: file(name + '.caf')}),
-      signal: stop.signal
-    });
-    if (!r.ok) throw new Error(r.status);
-    say('Штаб предупреждён, можно приступать');
-    if (countAlarm() >= 5) comeIn(here).catch(console.error);
+    await push({title: l.title, body: pick(name), level: l.level, soundUrl: fileUrl(name + '.caf')});
+    const {got, rank} = game.earn(name);
+    say(got ? 'Штаб предупреждён, можно приступать' : 'Штаб предупреждён. За этот час очки уже все');
+    if (got) gain(got);
+    const n = countAlarm();
+    if (rank) promote(rank, n);
+    if (n >= 5) comeIn(room).catch(console.error);
   } catch {
-    here.stop();
+    room.stop();
     say('Не вышло подтвердить отправку, проверь интернет и нажми ещё раз', true);
   }
-  clearTimeout(timer);
-  while (here.busy()) await new Promise(r => setTimeout(r, 200));
-  $('swap').disabled = false;
+  while (room.busy()) await new Promise(r => setTimeout(r, 200));
+  if ($('status').className === 'bad') { $('bar').classList.remove('off'); return; }
+  calm();
 }
+function gain(n) {
+  $('gain').textContent = '+' + n;
+  $('gain').classList.remove('on');
+  void $('gain').offsetWidth;
+  $('gain').classList.add('on');
+}
+// новое звание: уведомление и ей, и в штаб
+function promote(rank, n) {
+  setTimeout(() => note('Новое звание: «' + rank + '»'), n === 3 ? 9500 : n >= 5 ? 14000 : 1600);
+  push({title: 'Новое звание', body: 'За выслугу ветра присвоено: «' + rank + '»', level: 'active'}).catch(() => {});
+}
+
+/* ---------- магазин ---------- */
+const tex = f => `url(tex/${f}_c.jpg)`;
+const dome = c => `radial-gradient(circle at 50% 38%,#fff 0 5%,${c} 26%,#120b08 78%)`;
+const ball = (a, b, c) => `radial-gradient(circle at 38% 30%,${a},${b} 42%,${c} 95%)`;
+const line = d => `<svg viewBox="0 0 48 48" fill="none" stroke="#e3b878" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const LOOKS = {
+  device: {
+    lever: line('<circle cx="24" cy="17" r="11"/><path d="M8 40h32M16 40l-4-8"/><circle cx="11" cy="30" r="2.5"/>'),
+    three: line('<circle cx="9" cy="24" r="6"/><circle cx="24" cy="24" r="6"/><circle cx="39" cy="24" r="6"/><path d="M4 38h40"/>'),
+    phone: line('<path d="M5 17c0-9 38-9 38 0v3h-9v-4H14v4H5zM14 22h20l6 19H8z"/><circle cx="24" cy="31" r="5.5"/>'),
+    knife: line('<path d="M6 42h36M15 42V31M33 42V31M15 31L25 9M33 31L43 9M23 12h20"/>')
+  },
+  lamp: {red: dome('#ff2412'), amber: dome('#ff9410'), blue: dome('#2454ff'), violet: dome('#a42cff')},
+  desk: {black: tex('marbleBlack'), white: tex('marble'), oak: tex('oak'), onyx: `linear-gradient(#0d5a34b0,#0d5a34b0),${tex('onyx')}`},
+  wall: {walnut: tex('walnut'), oak: tex('oak'), bunker: tex('concrete'), velvet: 'linear-gradient(115deg,#0b3a26,#1c6b49 45%,#0a3020)'},
+  paint: {red: ball('#ff9a8e', '#c4160f', '#6d0705'), black: ball('#8b8d96', '#17171b', '#050506'), ice: ball('#fff', '#bfe6f7', '#6fa6c2'), gold: ball('#fff3cf', '#e2a340', '#8a5a14')}
+};
+let slot = 'device', seen;
+const plural = n => { const a = n % 100, b = n % 10; return a > 10 && a < 15 ? 'очков' : b === 1 ? 'очко' : b > 1 && b < 5 ? 'очка' : 'очков'; };
+
+function draw() {
+  const on = game.outfit()[slot], next = game.next;
+  $('wallet').textContent = game.points + ' ' + plural(game.points);
+  $('rank').textContent = game.rank + (next ? ', ещё ' + next.left + ' до звания' : '');
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.slot === slot));
+  $('goods').replaceChildren(...GOODS[slot].map(([id, name, price]) => {
+    const b = document.createElement('button'), look = document.createElement('i'), title = document.createElement('span'), state = document.createElement('small');
+    b.type = 'button'; b.dataset.id = id; b.setAttribute('aria-pressed', id === seen);
+    if (slot === 'device') look.innerHTML = LOOKS.device[id]; else look.style.backgroundImage = LOOKS[slot][id];
+    title.textContent = name;
+    state.textContent = id === on ? 'Стоит' : game.owns(slot, id) ? 'Твоё' : price;
+    b.append(look, title, state);
+    b.onclick = () => { seen = id; draw(); show(slot, id); };
+    return b;
+  }));
+  const price = GOODS[slot].find(g => g[0] === seen)[2], mine = game.owns(slot, seen);
+  $('deal').disabled = seen === on || (!mine && game.points < price);
+  $('deal').textContent = seen === on ? 'Уже стоит' : mine ? 'Поставить' : game.points < price ? 'Не хватает ' + (price - game.points) : 'Купить за ' + price;
+}
+// примерка: вещь появляется в кабинете сразу
+function show(where, id) { return room.wear(where, id).catch(() => { $('rank').textContent = 'Не загрузилось, проверь интернет'; }); }
+function pickTab(name) {
+  const on = game.outfit();
+  if (seen && seen !== on[slot]) show(slot, on[slot]);
+  slot = name; seen = on[slot]; room.seeLamp(slot === 'lamp'); draw();
+}
+$('tabs').append(...SLOTS.map(([id, name]) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.role = 'tab'; b.dataset.slot = id; b.textContent = name; b.onclick = () => pickTab(id);
+  return b;
+}));
+$('open').onclick = () => {
+  if (!room || room.busy()) return;
+  seen = null; pickTab(slot);
+  $('shop').inert = false; $('shop').classList.add('on'); $('bar').classList.add('off'); say('');
+  room.sheet($('shop').offsetHeight / $('stage').clientHeight);
+};
+$('close').onclick = () => {
+  pickTab(slot); room.seeLamp(false);
+  $('shop').classList.remove('on'); $('shop').inert = true; room.sheet(0); calm();
+};
+$('deal').onclick = () => {
+  if (!game.owns(slot, seen) && !game.buy(slot, seen)) return;
+  game.wear(slot, seen); draw();
+};
+// быстрая смена: по кругу из тех аппаратов, что уже есть
+$('swap').onclick = () => {
+  if (!room || room.busy()) return;
+  const mine = GOODS.device.map(g => g[0]).filter(id => game.owns('device', id));
+  const id = mine[(mine.indexOf(game.outfit().device) + 1) % mine.length];
+  game.wear('device', id); show('device', id); calm();
+};
 
 $('make').onclick = async () => {
   const k = keyFrom($('link').value);
